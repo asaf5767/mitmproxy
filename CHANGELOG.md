@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Accept a single trailing root dot when packing DNS names. `example.com.` and
+  the root name `.` are valid absolute names; only empty labels such as
+  `example.com..` are still rejected.
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to

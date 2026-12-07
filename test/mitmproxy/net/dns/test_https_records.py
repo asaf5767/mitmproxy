@@ -78,6 +78,9 @@ class TestHTTPSRecords:
 
         record = https_records.HTTPSRecord(1, "", {})
         assert https_records.pack(record) == b"\x00\x01\x00"
+        # RFC 9460: TargetName "." means the owner name (the DNS root).
+        record = https_records.HTTPSRecord(1, ".", {})
+        assert https_records.pack(record) == b"\x00\x01\x00"
 
     @given(st.binary())
     def test_fuzz_unpack(self, data: bytes):

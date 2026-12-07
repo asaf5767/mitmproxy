@@ -67,6 +67,13 @@ def test_pack():
     ):
         domain_names.pack(name)
     assert domain_names.pack("www.example.org") == b"\x03www\x07example\x03org\x00"
+    # A single trailing dot is the DNS root in presentation format.
+    assert domain_names.pack("www.example.org.") == b"\x03www\x07example\x03org\x00"
+    assert domain_names.pack(".") == b"\x00"
+    with pytest.raises(
+        ValueError, match=re.escape("domain name 'example.com..' contains empty labels")
+    ):
+        domain_names.pack("example.com..")
 
 
 def test_record_data_can_have_compression():

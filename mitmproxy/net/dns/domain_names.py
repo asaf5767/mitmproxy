@@ -90,14 +90,25 @@ def unpack(buffer: bytes) -> str:
 
 
 def pack(name: str) -> bytes:
-    """Converts a domain name into RDATA without pointer compression."""
+    """Converts a domain name into RDATA without pointer compression.
+
+    A single trailing dot is the root label in presentation format
+    (``example.com.`` and ``.``), not an empty label.
+    """
+    # "." is the root. One trailing dot marks an absolute name and is the
+    # same root label this function already appends.
+    original = name
+    if name == ".":
+        name = ""
+    elif name.endswith("."):
+        name = name[:-1]
     buffer = bytearray()
     if len(name) > 0:
         for part in name.split("."):
             label = part.encode("idna")
             size = len(label)
             if size == 0:
-                raise ValueError(f"domain name '{name}' contains empty labels")
+                raise ValueError(f"domain name '{original}' contains empty labels")
             if size >= 64:  # pragma: no cover
                 # encoding with 'idna' will already have raised an exception earlier
                 raise ValueError(
