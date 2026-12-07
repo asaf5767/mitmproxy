@@ -6,6 +6,10 @@ from . import types
 _LABEL_SIZE = struct.Struct("!B")
 _POINTER_OFFSET = struct.Struct("!H")
 _POINTER_INDICATOR = 0b11000000
+# A legitimate name is at most 255 octets. A chain of distinct pointers longer
+# than this is not a real name; bounding it keeps a hostile packet from
+# recursing until Python raises RecursionError.
+_MAX_COMPRESSION_HOPS = 128
 
 
 Cache = dict[int, Optional[tuple[str, int]]]
@@ -36,8 +40,10 @@ def _unpack_label_into(labels: list[str], buffer: bytes, offset: int) -> int:
 
 
 def unpack_from_with_compression(
-    buffer: bytes, offset: int, cache: Cache
+    buffer: bytes, offset: int, cache: Cache, *, _hops: int = 0
 ) -> tuple[str, int]:
+    if _hops > _MAX_COMPRESSION_HOPS:
+        raise struct.error("unpack encountered too many compression pointers")
     if offset in cache:
         result = cache[offset]
         if result is None:
@@ -52,7 +58,10 @@ def unpack_from_with_compression(
                 (pointer,) = _POINTER_OFFSET.unpack_from(buffer, offset)
                 offset += _POINTER_OFFSET.size
                 label, _ = unpack_from_with_compression(
-                    buffer, pointer & ~(_POINTER_INDICATOR << 8), cache
+                    buffer,
+                    pointer & ~(_POINTER_INDICATOR << 8),
+                    cache,
+                    _hops=_hops + 1,
                 )
                 labels.append(label)
                 break
