@@ -27,6 +27,19 @@ def test_unpack_from_with_compression():
     ) == ("www.example.org", 6)
 
 
+def test_unpack_pointer_chain_is_bounded():
+    # Each pointer refers to the next one, so this is not a loop the offset
+    # cache can see, but it is far deeper than a real domain name.
+    hops = domain_names._MAX_COMPRESSION_HOPS + 20
+    buf = bytearray((hops + 1) * 2)
+    for i in range(hops):
+        off = (i + 1) * 2
+        buf[i * 2] = 0xC0 | ((off >> 8) & 0x3F)
+        buf[i * 2 + 1] = off & 0xFF
+    with pytest.raises(struct.error, match="too many compression pointers"):
+        domain_names.unpack_from_with_compression(bytes(buf), 0, domain_names.cache())
+
+
 def test_unpack():
     assert domain_names.unpack(b"\x03www\x07example\x03org\x00") == "www.example.org"
     with pytest.raises(
