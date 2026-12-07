@@ -32,6 +32,22 @@ def domain_match(a: str, b: str) -> bool:
     return False
 
 
+def path_match(request_path: str, cookie_path: str) -> bool:
+    """
+    RFC 6265 path-match: the cookie path matches the request path when the
+    paths are identical, or the cookie path is a prefix that ends on a slash
+    boundary. The query string is not part of the request path.
+    """
+    path = request_path.split("?", 1)[0]
+    if not cookie_path.startswith("/"):
+        cookie_path = "/" + cookie_path
+    if path == cookie_path:
+        return True
+    if cookie_path.endswith("/"):
+        return path.startswith(cookie_path)
+    return path.startswith(cookie_path + "/")
+
+
 class StickyCookie:
     def __init__(self) -> None:
         self.jar: collections.defaultdict[TOrigin, dict[str, str]] = (
@@ -85,7 +101,7 @@ class StickyCookie:
                     match = [
                         domain_match(flow.request.host, domain),
                         flow.request.port == port,
-                        flow.request.path.startswith(path),
+                        path_match(flow.request.path, path),
                     ]
                     if all(match):
                         cookie_list.extend(c.items())

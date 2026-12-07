@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix sticky cookies being attached to request paths that only share a string
+  prefix with the cookie path. A cookie for `/foo` is no longer sent to
+  `/foobar`; it is still sent to `/foo` and `/foo/bar`.
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to

@@ -127,6 +127,26 @@ class TestStickyCookie:
             sc.response(f)
             assert not sc.jar.keys()
 
+    def test_path_match_respects_slash_boundary(self):
+        sc = stickycookie.StickyCookie()
+        with taddons.context(sc) as tctx:
+            tctx.configure(sc, stickycookie=".*")
+            self._response(sc, "id=1; Path=/foo", "www.google.com")
+
+            def request_for(path: str):
+                f = tflow.tflow(
+                    req=ntutils.treq(
+                        host="www.google.com", port=80, path=path.encode()
+                    )
+                )
+                sc.request(f)
+                return f
+
+            assert "cookie" not in request_for("/foobar").request.headers
+            assert request_for("/foo").request.headers["cookie"] == "id=1"
+            assert request_for("/foo/bar").request.headers["cookie"] == "id=1"
+            assert request_for("/foo?x=1").request.headers["cookie"] == "id=1"
+
     def test_request(self):
         sc = stickycookie.StickyCookie()
         with taddons.context(sc) as tctx:
